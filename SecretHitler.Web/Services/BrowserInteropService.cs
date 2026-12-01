@@ -1,10 +1,12 @@
 using System.Text.Json;
 using Microsoft.JSInterop;
+using SecretHitler.Application.DTOs;
 
 namespace SecretHitler.Web.Services;
 
 public sealed class BrowserInteropService : IBrowserInteropService
 {
+    private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
     private readonly IJSRuntime _js;
 
     public BrowserInteropService(IJSRuntime js)
@@ -31,19 +33,11 @@ public sealed class BrowserInteropService : IBrowserInteropService
         try
         {
             if (session is null)
-            {
                 await _js.InvokeVoidAsync("shInterop.removeStorage", "sh_session_v1");
-            }
             else
-            {
-                var json = JsonSerializer.Serialize(session);
-                await _js.InvokeVoidAsync("shInterop.setStorage", "sh_session_v1", json);
-            }
+                await _js.InvokeVoidAsync("shInterop.setStorage", "sh_session_v1", JsonSerializer.Serialize(session));
         }
-        catch
-        {
-            // Ignore during prerender or disconnect
-        }
+        catch { }
     }
 
     public async Task<string> LoadLanguageAsync()
@@ -61,62 +55,76 @@ public sealed class BrowserInteropService : IBrowserInteropService
 
     public async Task SaveLanguageAsync(string lang)
     {
-        try
-        {
-            await _js.InvokeVoidAsync("shInterop.setStorage", "sh_lang", lang);
-        }
-        catch { }
+        try { await _js.InvokeVoidAsync("shInterop.setStorage", "sh_lang", lang); } catch { }
     }
 
     public async Task<bool> IsMutedAsync()
     {
-        try
-        {
-            var val = await _js.InvokeAsync<string?>("shInterop.getStorage", "sh_muted");
-            return val == "1";
-        }
-        catch
-        {
-            return false;
-        }
+        try { return await _js.InvokeAsync<string?>("shInterop.getStorage", "sh_muted") == "1"; }
+        catch { return false; }
     }
 
     public async Task SetMutedAsync(bool muted)
     {
-        try
-        {
-            await _js.InvokeVoidAsync("shInterop.setStorage", "sh_muted", muted ? "1" : "0");
-        }
-        catch { }
+        try { await _js.InvokeVoidAsync("shInterop.setStorage", "sh_muted", muted ? "1" : "0"); } catch { }
     }
 
     public async Task PlaySoundAsync(string kind)
     {
-        try
-        {
-            await _js.InvokeVoidAsync("shInterop.playSound", kind);
-        }
-        catch { }
+        try { await _js.InvokeVoidAsync("shInterop.playSound", kind); } catch { }
     }
 
     public async Task<bool> CopyTextAsync(string text)
     {
-        try
-        {
-            return await _js.InvokeAsync<bool>("shInterop.copyText", text);
-        }
-        catch
-        {
-            return false;
-        }
+        try { return await _js.InvokeAsync<bool>("shInterop.copyText", text); }
+        catch { return false; }
     }
 
     public async Task ReplaceUrlAsync(string relativeUrl)
     {
+        try { await _js.InvokeVoidAsync("shInterop.replaceUrl", relativeUrl); } catch { }
+    }
+
+    public async Task<AuthUserDto?> GetCurrentUserAsync()
+    {
         try
         {
-            await _js.InvokeVoidAsync("shInterop.replaceUrl", relativeUrl);
+            var res = await _js.InvokeAsync<AuthMePayload?>("shInterop.authMe");
+            return res?.User;
         }
-        catch { }
+        catch
+        {
+            return null;
+        }
     }
+
+    public Task<AuthResult> RegisterAsync(string username, string password) =>
+        CallAuthEndpointAsync("shInterop.authPost", "/api/auth/register", username, password);
+
+    public Task<AuthResult> LoginAsync(string username, string password) =>
+        CallAuthEndpointAsync("shInterop.authPost", "/api/auth/login", username, password);
+
+    public async Task LogoutAsync()
+    {
+        try { await _js.InvokeVoidAsync("shInterop.authLogout"); } catch { }
+    }
+
+    private async Task<AuthResult> CallAuthEndpointAsync(string fn, string url, string username, string password)
+    {
+        try
+        {
+            var res = await _js.InvokeAsync<AuthEndpointPayload?>(fn, url, username, password);
+            if (res is null) return AuthResult.Failure("error.unknown");
+            return res.Ok && res.User is not null
+                ? AuthResult.Success(res.User, string.Empty)
+                : AuthResult.Failure(res.ErrorCode ?? "error.auth_invalid_credentials");
+        }
+        catch
+        {
+            return AuthResult.Failure("error.unknown");
+        }
+    }
+
+    private sealed record AuthMePayload(AuthUserDto? User);
+    private sealed record AuthEndpointPayload(bool Ok, string? ErrorCode, AuthUserDto? User);
 }

@@ -44,31 +44,51 @@ public sealed class GameApplicationService
         return _rng.NewId()[..6].ToUpperInvariant();
     }
 
-    public async Task<RoomSessionResult> CreateRoomAsync(string hostName)
+    public async Task<RoomSessionResult> CreateRoomAsync(string hostName, string? hostUserId = null)
     {
         var clean = hostName.Trim();
         if (string.IsNullOrEmpty(clean))
             return RoomSessionResult.Failure("error.invalid_name");
 
         var code = GenerateUniqueRoomCode();
-        var (room, host) = _engine.CreateRoom(code, clean);
+        var (room, host) = _engine.CreateRoom(code, clean, hostUserId);
         _rooms.Add(room);
         await _eventBus.PublishRoomChangedAsync(room.RoomCode);
         return RoomSessionResult.Success(room.RoomCode, host.Id, host.Token);
     }
 
-    public async Task<RoomSessionResult> JoinRoomAsync(string roomCode, string playerName)
+    public async Task<RoomSessionResult> JoinRoomAsync(string roomCode, string playerName, string? userId = null)
     {
         var code = roomCode.Trim().ToUpperInvariant();
         var room = _rooms.GetByCode(code);
         if (room is null)
             return RoomSessionResult.Failure("error.room_not_found");
 
+        Player? existingByUser = null;
+        if (!string.IsNullOrEmpty(userId))
+        {
+            lock (room.SyncRoot)
+            {
+                existingByUser = room.Players.FirstOrDefault(p => p.UserId == userId);
+                if (existingByUser is not null)
+                {
+                    existingByUser.Connected = true;
+                    room.LastActiveMs = _rng.NowMs();
+                }
+            }
+        }
+
+        if (existingByUser is not null)
+        {
+            await _eventBus.PublishRoomChangedAsync(room.RoomCode);
+            return RoomSessionResult.Success(room.RoomCode, existingByUser.Id, existingByUser.Token);
+        }
+
         Player? joined;
         DomainResult res;
         lock (room.SyncRoot)
         {
-            (res, joined) = _engine.AddPlayer(room, playerName, isBot: false);
+            (res, joined) = _engine.AddPlayer(room, playerName, isBot: false, userId: userId);
         }
 
         if (!res.Success || joined is null)
@@ -78,7 +98,7 @@ public sealed class GameApplicationService
         return RoomSessionResult.Success(room.RoomCode, joined.Id, joined.Token);
     }
 
-    public async Task<RoomSessionResult> ReconnectAsync(string roomCode, string token)
+    public async Task<RoomSessionResult> ReconnectAsync(string roomCode, string token, string? userId = null)
     {
         var code = roomCode.Trim().ToUpperInvariant();
         var room = _rooms.GetByCode(code);
@@ -88,7 +108,9 @@ public sealed class GameApplicationService
         Player? player;
         lock (room.SyncRoot)
         {
-            player = room.Players.FirstOrDefault(p => p.Token == token);
+            player = room.Players.FirstOrDefault(p =>
+                (!string.IsNullOrEmpty(token) && p.Token == token) ||
+                (!string.IsNullOrEmpty(userId) && p.UserId == userId));
             if (player is null)
                 return RoomSessionResult.Failure("error.session_expired");
             player.Connected = true;

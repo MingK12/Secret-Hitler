@@ -75,7 +75,7 @@ public sealed class SecretHitlerEngine
         };
     }
 
-    public (Room Room, Player Host) CreateRoom(string roomCode, string hostName)
+    public (Room Room, Player Host) CreateRoom(string roomCode, string hostName, string? hostUserId = null)
     {
         var cleanName = hostName.Trim();
         if (cleanName.Length > 20) cleanName = cleanName[..20];
@@ -84,6 +84,7 @@ public sealed class SecretHitlerEngine
         var host = new Player
         {
             Id = _rng.NewId("p_"),
+            UserId = hostUserId,
             Token = _rng.NewId("tok_"),
             Name = cleanName,
             IsHost = true,
@@ -125,7 +126,7 @@ public sealed class SecretHitlerEngine
         }
     }
 
-    public (DomainResult Result, Player? Player) AddPlayer(Room room, string name, bool isBot = false)
+    public (DomainResult Result, Player? Player) AddPlayer(Room room, string name, bool isBot = false, string? userId = null)
     {
         if (room.Phase != GamePhase.Lobby)
             return (DomainResult.Fail("error.game_already_started"), null);
@@ -144,6 +145,7 @@ public sealed class SecretHitlerEngine
         var player = new Player
         {
             Id = _rng.NewId("p_"),
+            UserId = userId,
             Token = _rng.NewId("tok_"),
             Name = cleanName,
             IsHost = false,

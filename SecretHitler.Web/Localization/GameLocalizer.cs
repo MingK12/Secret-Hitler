@@ -92,6 +92,16 @@ public static class GameLocalizer
             "close" => pt ? "Fechar" : "Close",
             "policy_liberal" => pt ? "Lei Liberal" : "Liberal Policy",
             "policy_fascist" => pt ? "Lei Fascista" : "Fascist Policy",
+            "authLoginTitle" => pt ? "Entrar na Conta" : "Sign In",
+            "authRegisterTitle" => pt ? "Criar Conta Rápida" : "Quick Register",
+            "authSubtitle" => pt ? "Escolhe um nome e um PIN/password (mín. 4 caracteres) para proteger a tua identidade." : "Pick a username and PIN/password (min 4 chars) to protect your identity.",
+            "authUsername" => pt ? "Nome de Utilizador" : "Username",
+            "authPassword" => pt ? "PIN / Password" : "PIN / Password",
+            "authLoginBtn" => pt ? "Entrar" : "Sign In",
+            "authRegisterBtn" => pt ? "Criar Conta e Entrar" : "Create Account",
+            "authSwitchToRegister" => pt ? "Ainda não tens conta? Cria uma em 5 segundos" : "No account yet? Create one in 5 seconds",
+            "authSwitchToLogin" => pt ? "Já tens conta? Faz login aqui" : "Already have an account? Sign in here",
+            "logout" => pt ? "Terminar Sessão" : "Sign Out",
             _ => key
         };
     }
@@ -154,22 +164,6 @@ public static class GameLocalizer
             _ => ""
         };
     }
-
-    public static IReadOnlyList<string> RulesItems(string lang) => lang == "en"
-        ? [
-            "Liberals win by enacting 5 Liberal Policies or executing Hitler.",
-            "Fascists win by enacting 6 Fascist Policies or electing Hitler as Chancellor after 3+ Fascist Policies.",
-            "Term Limits: The previous elected Chancellor (and previous President if >5 alive) cannot be nominated as Chancellor.",
-            "Chaos: 3 failed elections in a row (including Vetoes) enact the top policy card with no Presidential Power.",
-            "Veto: Unlocks after 5th Fascist Policy. Chancellor may propose Veto; if President accepts, both cards are discarded and tracker advances +1."
-        ]
-        : [
-            "Liberais vencem ao promulgar 5 Leis Liberais ou ao executar Hitler.",
-            "Fascistas vencem ao promulgar 6 Leis Fascistas ou ao eleger Hitler como Chanceler após 3+ Leis Fascistas.",
-            "Mandatos: O último Chanceler eleito (e o último Presidente se houver +5 vivos) não podem ser nomeados Chanceler.",
-            "Caos: Se 3 eleições falharem seguidas (ou com Vetos), a carta do topo entra em jogo sem ativar poderes.",
-            "Veto: Desbloqueia após a 5.ª Lei Fascista. Chanceler pode propor veto; se o Presidente aceitar, ambas as cartas são descartadas e o contador sobe +1."
-        ];
 
     public static string FormatLog(string lang, LogEntry entry)
     {
@@ -255,6 +249,12 @@ public static class GameLocalizer
             "error.not_chancellor" => pt ? "Não és o Chanceler atual." : "You are not the current Chancellor.",
             "error.already_investigated" => pt ? "Este jogador já foi investigado." : "This player has already been investigated.",
             "error.veto_not_available" => pt ? "O Veto não está disponível agora." : "Veto is not available right now.",
+            "error.auth_username_length" => pt ? "O nome deve ter entre 2 e 20 caracteres." : "Username must be 2 to 20 characters.",
+            "error.auth_password_length" => pt ? "O PIN/password deve ter pelo menos 4 caracteres." : "PIN/password must be at least 4 characters.",
+            "error.auth_username_taken" => pt ? "Esse nome de utilizador já está registado." : "That username is already registered.",
+            "error.auth_invalid_credentials" => pt ? "Nome ou PIN/password incorretos." : "Invalid username or PIN/password.",
+            "error.auth_rate_limited" => pt ? "Muitas tentativas. Aguarda 1 minuto." : "Too many attempts. Wait 1 minute.",
+            "error.auth_user_limit" => pt ? "Limite máximo de contas atingido." : "Maximum user limit reached.",
             _ => code
         };
     }

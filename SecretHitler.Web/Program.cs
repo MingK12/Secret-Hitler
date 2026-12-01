@@ -1,5 +1,6 @@
 using SecretHitler.Infrastructure;
 using SecretHitler.Web.Components;
+using SecretHitler.Web.Endpoints;
 using SecretHitler.Web.Services;
 using SecretHitler.Web.ViewModels;
 
@@ -30,6 +31,7 @@ app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages:
 app.UseAntiforgery();
 
 app.MapGet("/api/health", () => Results.Ok(new { ok = true, framework = ".NET 10 Clean Architecture + MVVM" }));
+app.MapAuthEndpoints();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()

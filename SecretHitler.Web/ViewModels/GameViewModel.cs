@@ -38,6 +38,12 @@ public sealed class GameViewModel : ViewModelBase, IAsyncDisposable
     private int _lastSeenChatCount;
     private int? _remainingSeconds;
 
+    private AuthUserDto? _currentUser;
+    private string _authUsernameInput = string.Empty;
+    private string _authPasswordInput = string.Empty;
+    private bool _isRegisterMode;
+    private string? _authErrorMessage;
+
     public GameViewModel(
         GameApplicationService app,
         IGameEventBus eventBus,
@@ -71,6 +77,13 @@ public sealed class GameViewModel : ViewModelBase, IAsyncDisposable
         private set => SetProperty(ref _state, value);
     }
 
+    public AuthUserDto? CurrentUser { get => _currentUser; private set => SetProperty(ref _currentUser, value); }
+    public string AuthUsernameInput { get => _authUsernameInput; set => SetProperty(ref _authUsernameInput, value); }
+    public string AuthPasswordInput { get => _authPasswordInput; set => SetProperty(ref _authPasswordInput, value); }
+    public bool IsRegisterMode { get => _isRegisterMode; set { if (SetProperty(ref _isRegisterMode, value)) NotifyView(); } }
+    public string? AuthErrorMessage { get => _authErrorMessage; set { if (SetProperty(ref _authErrorMessage, value)) NotifyView(); } }
+    public bool IsAuthenticated => CurrentUser is not null;
+
     public bool IsInRoom => State is not null;
     public bool IsLobby => State?.Phase == GamePhase.Lobby;
     public bool IsActiveGame => State is not null && State.Phase != GamePhase.Lobby;
@@ -91,16 +104,21 @@ public sealed class GameViewModel : ViewModelBase, IAsyncDisposable
             RoomInput = urlRoomCode.Trim().ToUpperInvariant();
         }
 
-        var session = await _browser.LoadSessionAsync();
-        if (session is not null)
+        CurrentUser = await _browser.GetCurrentUserAsync();
+        if (CurrentUser is not null)
         {
-            NameInput = session.Name;
+            NameInput = CurrentUser.Username;
+        }
+
+        var session = await _browser.LoadSessionAsync();
+        if (CurrentUser is not null && session is not null)
+        {
             if (string.IsNullOrWhiteSpace(urlRoomCode) ||
                 urlRoomCode.Trim().Equals(session.RoomCode, StringComparison.OrdinalIgnoreCase))
             {
                 IsReconnecting = true;
                 NotifyView();
-                var res = await _app.ReconnectAsync(session.RoomCode, session.Token);
+                var res = await _app.ReconnectAsync(session.RoomCode, session.Token, CurrentUser.Id);
                 IsReconnecting = false;
                 if (res.Ok && res.RoomCode is not null && res.PlayerId is not null)
                 {
@@ -113,18 +131,90 @@ public sealed class GameViewModel : ViewModelBase, IAsyncDisposable
                 }
             }
         }
+        else if (CurrentUser is not null && !string.IsNullOrWhiteSpace(urlRoomCode))
+        {
+            // Try user-based reconnect if opening ?room=XXXX from another device while logged in
+            var res = await _app.ReconnectAsync(urlRoomCode, string.Empty, CurrentUser.Id);
+            if (res.Ok && res.RoomCode is not null && res.PlayerId is not null && res.Token is not null)
+            {
+                await _browser.SaveSessionAsync(new StoredSession(res.RoomCode, res.PlayerId, res.Token, CurrentUser.Username));
+                AttachToRoom(res.RoomCode, res.PlayerId);
+                RefreshState();
+            }
+        }
 
         StartCountdownLoop();
         NotifyView();
     }
 
+    public void ToggleAuthMode()
+    {
+        IsRegisterMode = !IsRegisterMode;
+        AuthErrorMessage = null;
+        NotifyView();
+    }
+
+    public async Task SubmitAuthAsync()
+    {
+        AuthErrorMessage = null;
+        IsBusy = true;
+        NotifyView();
+
+        var res = IsRegisterMode
+            ? await _browser.RegisterAsync(AuthUsernameInput, AuthPasswordInput)
+            : await _browser.LoginAsync(AuthUsernameInput, AuthPasswordInput);
+
+        IsBusy = false;
+
+        if (!res.Ok || res.User is null)
+        {
+            AuthErrorMessage = GameLocalizer.TranslateError(Lang, res.ErrorCode ?? "error.auth_invalid_credentials");
+            NotifyView();
+            return;
+        }
+
+        await _browser.PlaySoundAsync("click");
+        CurrentUser = res.User;
+        NameInput = res.User.Username;
+        AuthPasswordInput = string.Empty;
+
+        // If user arrived via ?room=XXXX and is already seated in that room, restore them
+        if (!string.IsNullOrWhiteSpace(RoomInput))
+        {
+            var recon = await _app.ReconnectAsync(RoomInput, string.Empty, CurrentUser.Id);
+            if (recon.Ok && recon.RoomCode is not null && recon.PlayerId is not null && recon.Token is not null)
+            {
+                await _browser.SaveSessionAsync(new StoredSession(recon.RoomCode, recon.PlayerId, recon.Token, CurrentUser.Username));
+                AttachToRoom(recon.RoomCode, recon.PlayerId);
+                RefreshState();
+                return;
+            }
+        }
+
+        NotifyView();
+    }
+
+    public async Task LogoutAsync()
+    {
+        if (IsInRoom)
+        {
+            await LeaveRoomAsync();
+        }
+        await _browser.LogoutAsync();
+        CurrentUser = null;
+        NameInput = string.Empty;
+        AuthPasswordInput = string.Empty;
+        NotifyView();
+    }
+
     public async Task CreateRoomAsync()
     {
+        if (CurrentUser is null) return;
         ErrorMessage = null;
         IsBusy = true;
         NotifyView();
 
-        var res = await _app.CreateRoomAsync(NameInput);
+        var res = await _app.CreateRoomAsync(CurrentUser.Username, CurrentUser.Id);
         IsBusy = false;
 
         if (!res.Ok || res.RoomCode is null || res.PlayerId is null || res.Token is null)
@@ -135,7 +225,7 @@ public sealed class GameViewModel : ViewModelBase, IAsyncDisposable
         }
 
         await _browser.PlaySoundAsync("click");
-        await _browser.SaveSessionAsync(new StoredSession(res.RoomCode, res.PlayerId, res.Token, NameInput.Trim()));
+        await _browser.SaveSessionAsync(new StoredSession(res.RoomCode, res.PlayerId, res.Token, CurrentUser.Username));
         await _browser.ReplaceUrlAsync($"/?room={res.RoomCode}");
         AttachToRoom(res.RoomCode, res.PlayerId);
         RefreshState();
@@ -143,11 +233,12 @@ public sealed class GameViewModel : ViewModelBase, IAsyncDisposable
 
     public async Task JoinRoomAsync()
     {
+        if (CurrentUser is null) return;
         ErrorMessage = null;
         IsBusy = true;
         NotifyView();
 
-        var res = await _app.JoinRoomAsync(RoomInput, NameInput);
+        var res = await _app.JoinRoomAsync(RoomInput, CurrentUser.Username, CurrentUser.Id);
         IsBusy = false;
 
         if (!res.Ok || res.RoomCode is null || res.PlayerId is null || res.Token is null)
@@ -158,7 +249,7 @@ public sealed class GameViewModel : ViewModelBase, IAsyncDisposable
         }
 
         await _browser.PlaySoundAsync("click");
-        await _browser.SaveSessionAsync(new StoredSession(res.RoomCode, res.PlayerId, res.Token, NameInput.Trim()));
+        await _browser.SaveSessionAsync(new StoredSession(res.RoomCode, res.PlayerId, res.Token, CurrentUser.Username));
         await _browser.ReplaceUrlAsync($"/?room={res.RoomCode}");
         AttachToRoom(res.RoomCode, res.PlayerId);
         RefreshState();

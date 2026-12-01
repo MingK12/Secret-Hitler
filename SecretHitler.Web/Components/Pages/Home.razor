@@ -31,6 +31,13 @@
                     </span>
                 }
 
+                @if (Vm.CurrentUser is not null)
+                {
+                    <span class="sh-badge sh-badge-gold" style="padding:0.35rem 0.65rem;">
+                        👤 @Vm.CurrentUser.Username
+                    </span>
+                }
+
                 <button type="button" class="sh-btn" style="padding:0.4rem 0.7rem; font-size:0.78rem;" @onclick="() => Vm.ShowRules = true">
                     📖 @Vm.T("rulesBtn")
                 </button>
@@ -47,6 +54,12 @@
                 {
                     <button type="button" class="sh-btn sh-btn-danger" style="padding:0.4rem 0.75rem; font-size:0.78rem;" @onclick="Vm.LeaveRoomAsync">
                         🚪 @Vm.T("leaveRoom")
+                    </button>
+                }
+                else if (Vm.IsAuthenticated)
+                {
+                    <button type="button" class="sh-btn" style="padding:0.4rem 0.75rem; font-size:0.78rem;" @onclick="Vm.LogoutAsync" title="@Vm.T("logout")">
+                        @Vm.T("logout")
                     </button>
                 }
             </div>
@@ -69,28 +82,22 @@
                 @Vm.T("reconnecting")
             </div>
         }
+        else if (!Vm.IsAuthenticated)
+        {
+            <AuthGateView Vm="Vm" />
+        }
         else if (!Vm.IsInRoom)
         {
             <div style="max-width:740px; margin:1.5rem auto;">
                 <div style="text-align:center; margin-bottom:2rem;">
                     <h2 class="font-display" style="font-size:2.75rem; margin:0;">@Vm.T("appTitle")</h2>
-                    <p style="color:var(--muted); margin-top:0.4rem;">@Vm.T("subtitle")</p>
+                    <p style="color:var(--muted); margin-top:0.4rem;">
+                        @(Vm.Lang == "en" ? $"Signed in as {Vm.CurrentUser!.Username}" : $"Sessão iniciada como {Vm.CurrentUser!.Username}")
+                    </p>
                 </div>
 
                 <div class="sh-card" style="display:flex; flex-direction:column; gap:1.5rem;">
-                    <div>
-                        <label style="display:block; font-size:0.72rem; font-weight:800; text-transform:uppercase; color:var(--gold); margin-bottom:0.45rem;">
-                            @Vm.T("yourName")
-                        </label>
-                        <input type="text"
-                               class="sh-input"
-                               maxlength="20"
-                               placeholder="@Vm.T("namePlaceholder")"
-                               @bind="Vm.NameInput"
-                               @bind:event="oninput" />
-                    </div>
-
-                    <div class="sh-grid-2" style="padding-top:1rem; border-top:1px solid #2f2923;">
+                    <div class="sh-grid-2">
                         <form @onsubmit="Vm.CreateRoomAsync" @onsubmit:preventDefault style="display:flex; flex-direction:column; justify-content:space-between; gap:0.85rem;">
                             <div>
                                 <h3 style="margin:0; font-size:1.15rem;">@Vm.T("createRoom")</h3>
@@ -103,7 +110,7 @@
                             <button type="submit"
                                     class="sh-btn sh-btn-gold"
                                     style="width:100%; padding:0.8rem;"
-                                    disabled="@(Vm.IsBusy || string.IsNullOrWhiteSpace(Vm.NameInput))">
+                                    disabled="@Vm.IsBusy">
                                 @Vm.T("createBtn")
                             </button>
                         </form>
@@ -120,7 +127,7 @@
                             <button type="submit"
                                     class="sh-btn"
                                     style="width:100%; padding:0.8rem;"
-                                    disabled="@(Vm.IsBusy || string.IsNullOrWhiteSpace(Vm.NameInput) || string.IsNullOrWhiteSpace(Vm.RoomInput))">
+                                    disabled="@(Vm.IsBusy || string.IsNullOrWhiteSpace(Vm.RoomInput))">
                                 @Vm.T("joinBtn")
                             </button>
                         </form>
@@ -148,26 +155,19 @@
         }
     </main>
 
-    @if (Vm.ShowRules)
-    {
-        <div class="sh-modal-backdrop" @onclick="() => Vm.ShowRules = false">
-            <div class="sh-card" style="max-width:540px; width:100%;" @onclick:stopPropagation="true">
-                <div class="sh-between" style="margin-bottom:0.85rem;">
-                    <h3 style="margin:0; color:var(--gold);">@Vm.T("rulesTitle")</h3>
-                    <button type="button" style="background:none; border:none; color:var(--muted); cursor:pointer; font-size:1.1rem;" @onclick="() => Vm.ShowRules = false">✕</button>
-                </div>
-                <ul style="padding-left:1.2rem; display:flex; flex-direction:column; gap:0.6rem; font-size:0.88rem; color:#e7dcc6; margin:0 0 1.2rem;">
-                    @foreach (var item in GameLocalizer.RulesItems(Vm.Lang))
-                    {
-                        <li>@item</li>
-                    }
-                </ul>
-                <div style="text-align:right;">
-                    <button type="button" class="sh-btn sh-btn-gold" @onclick="() => Vm.ShowRules = false">@Vm.T("close")</button>
-                </div>
-            </div>
+    <RulesModalView Vm="Vm" />
+
+    <footer class="sh-footer">
+        <div>
+            <strong>Secret Hitler</strong> @(Vm.Lang == "en" ? "created by" : "criado por")
+            <strong>Mike Boxleiter, Tommy Maranges & Max Temkin</strong>
+            · @(Vm.Lang == "en" ? "Art by" : "Arte por") <strong>Mackenzie Schubert</strong>
+            · <strong>Goat, Wolf, & Cabbage</strong>
+            · <a href="https://www.secrethitler.com/assets/Secret_Hitler_Rules.pdf" target="_blank" rel="noopener noreferrer">@(Vm.Lang == "en" ? "Official Rules (PDF)" : "Regras Oficiais (PDF)")</a>
+            · <a href="https://www.secrethitler.com" target="_blank" rel="noopener noreferrer">secrethitler.com</a>
+            · CC BY-NC-SA 4.0
         </div>
-    }
+    </footer>
 </div>
 
 @code {

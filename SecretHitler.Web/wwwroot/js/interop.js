@@ -45,6 +45,22 @@ window.shInterop = (() => {
     scrollToBottom: (el) => {
       if (el) el.scrollTop = el.scrollHeight;
     },
+    authMe: async () => {
+      const r = await fetch('/api/auth/me', { credentials: 'same-origin' });
+      return await r.json();
+    },
+    authPost: async (url, username, password) => {
+      const r = await fetch(url, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      return await r.json();
+    },
+    authLogout: async () => {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    },
     playSound: (kind) => {
       const ctx = getCtx();
       if (!ctx) return;

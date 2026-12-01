@@ -1,0 +1,70 @@
+<div style="max-width:460px; margin:2rem auto;">
+    <div style="text-align:center; margin-bottom:1.75rem;">
+        <h2 class="font-display" style="font-size:2.6rem; margin:0;">@Vm.T("appTitle")</h2>
+        <p style="color:var(--muted); margin-top:0.35rem; font-size:0.9rem;">@Vm.T("subtitle")</p>
+    </div>
+
+    <div class="sh-card" style="display:flex; flex-direction:column; gap:1.1rem;">
+        <div>
+            <h3 style="margin:0; font-size:1.35rem;">
+                @(Vm.IsRegisterMode ? Vm.T("authRegisterTitle") : Vm.T("authLoginTitle"))
+            </h3>
+            <p style="color:var(--muted); font-size:0.78rem; margin:0.35rem 0 0;">@Vm.T("authSubtitle")</p>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Vm.AuthErrorMessage))
+        {
+            <div class="sh-error" style="margin-bottom:0;">
+                <span>@Vm.AuthErrorMessage</span>
+                <button type="button" style="background:none; border:none; color:#fff; cursor:pointer;" @onclick="() => Vm.AuthErrorMessage = null">✕</button>
+            </div>
+        }
+
+        <form @onsubmit="Vm.SubmitAuthAsync" @onsubmit:preventDefault style="display:flex; flex-direction:column; gap:0.85rem;">
+            <div>
+                <label style="display:block; font-size:0.72rem; font-weight:800; text-transform:uppercase; color:var(--gold); margin-bottom:0.35rem;">
+                    @Vm.T("authUsername")
+                </label>
+                <input type="text"
+                       class="sh-input"
+                       maxlength="20"
+                       autocomplete="username"
+                       placeholder="@Vm.T("namePlaceholder")"
+                       @bind="Vm.AuthUsernameInput"
+                       @bind:event="oninput" />
+            </div>
+
+            <div>
+                <label style="display:block; font-size:0.72rem; font-weight:800; text-transform:uppercase; color:var(--gold); margin-bottom:0.35rem;">
+                    @Vm.T("authPassword")
+                </label>
+                <input type="password"
+                       class="sh-input"
+                       maxlength="64"
+                       autocomplete="@(Vm.IsRegisterMode ? "new-password" : "current-password")"
+                       placeholder="••••"
+                       @bind="Vm.AuthPasswordInput"
+                       @bind:event="oninput" />
+            </div>
+
+            <button type="submit"
+                    class="sh-btn sh-btn-gold"
+                    style="width:100%; padding:0.85rem; margin-top:0.25rem;"
+                    disabled="@(Vm.IsBusy || string.IsNullOrWhiteSpace(Vm.AuthUsernameInput) || string.IsNullOrWhiteSpace(Vm.AuthPasswordInput))">
+                @(Vm.IsRegisterMode ? Vm.T("authRegisterBtn") : Vm.T("authLoginBtn"))
+            </button>
+        </form>
+
+        <div style="text-align:center; padding-top:0.5rem; border-top:1px solid #2f2923;">
+            <button type="button"
+                    style="background:none; border:none; color:var(--gold-light); font-size:0.8rem; cursor:pointer; text-decoration:underline;"
+                    @onclick="Vm.ToggleAuthMode">
+                @(Vm.IsRegisterMode ? Vm.T("authSwitchToLogin") : Vm.T("authSwitchToRegister"))
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public GameViewModel Vm { get; set; } = default!;
+}

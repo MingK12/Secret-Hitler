@@ -14,7 +14,8 @@ RUN dotnet publish SecretHitler.Web/SecretHitler.Web.csproj -c Release -o /app/p
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 COPY --from=build /app/publish .
-ENV ASPNETCORE_URLS=http://0.0.0.0:8080
+ENV ASPNETCORE_ENVIRONMENT=Production
+ENV DOTNET_GCConserveMemory=9
 ENV PORT=8080
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "SecretHitler.Web.dll"]

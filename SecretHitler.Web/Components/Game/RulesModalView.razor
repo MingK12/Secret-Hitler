@@ -1,0 +1,123 @@
+@if (Vm.ShowRules)
+{
+    bool pt = Vm.Lang != "en";
+    <div class="sh-modal-backdrop" @onclick="() => Vm.ShowRules = false">
+        <div class="sh-card sh-rules-modal" @onclick:stopPropagation="true">
+            <div class="sh-between" style="margin-bottom:1rem; padding-bottom:0.75rem; border-bottom:1px solid var(--border);">
+                <div>
+                    <h3 style="margin:0; color:var(--gold); font-size:1.35rem;">📖 @Vm.T("rulesTitle")</h3>
+                    <div style="font-size:0.75rem; color:var(--muted); margin-top:0.2rem;">
+                        @(pt ? "Baseado no livro de regras oficial (Secret_Hitler_Rules.pdf)" : "Based on the official rulebook (Secret_Hitler_Rules.pdf)")
+                    </div>
+                </div>
+                <button type="button" class="sh-btn" style="padding:0.3rem 0.65rem;" @onclick="() => Vm.ShowRules = false">✕</button>
+            </div>
+
+            <div class="sh-rules-scroll">
+                <section>
+                    <h4>@(pt ? "1. Objetivo & Equipas" : "1. Overview & Win Conditions")</h4>
+                    <p>
+                        @(pt
+                            ? "Alemanha, 1932. Os jogadores dividem-se secretamente em Liberais (maioria) e Fascistas (minoria coordenada), sendo um dos Fascistas Hitler."
+                            : "Pre-WWII Germany, 1932. Players are secretly divided into Liberals (majority) and Fascists (hidden minority), with one Fascist playing as Hitler.")
+                    </p>
+                    <ul>
+                        <li><strong>@(pt ? "Liberais vencem" : "Liberals win"):</strong> @(pt ? "ao promulgar 5 Leis Liberais OU ao executar Hitler." : "by enacting 5 Liberal Policies OR executing Hitler.")</li>
+                        <li><strong>@(pt ? "Fascistas vencem" : "Fascists win"):</strong> @(pt ? "ao promulgar 6 Leis Fascistas OU ao eleger Hitler como Chanceler após 3+ Leis Fascistas em jogo." : "by enacting 6 Fascist Policies OR electing Hitler as Chancellor anytime after the 3rd Fascist Policy is enacted.")</li>
+                    </ul>
+                </section>
+
+                <section>
+                    <h4>@(pt ? "2. Distribuição & Conhecimento Inicial" : "2. Setup & Role Knowledge")</h4>
+                    <p>@(pt ? "O baralho tem 17 cartas de lei: 6 Liberais e 11 Fascistas." : "The Policy deck contains 17 tiles: 6 Liberal and 11 Fascist.")</p>
+                    <table class="sh-rules-table">
+                        <thead>
+                            <tr>
+                                <th>@(pt ? "Jogadores" : "Players")</th>
+                                <th>Liberais</th>
+                                <th>@(pt ? "Fascistas" : "Fascists")</th>
+                                <th>Hitler</th>
+                                <th>@(pt ? "Fase Secreta" : "Night Knowledge")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>5</td><td>3</td><td>1</td><td>1</td><td>@(pt ? "Hitler e Fascista conhecem-se" : "Hitler & Fascist know each other")</td></tr>
+                            <tr><td>6</td><td>4</td><td>1</td><td>1</td><td>@(pt ? "Hitler e Fascista conhecem-se" : "Hitler & Fascist know each other")</td></tr>
+                            <tr><td>7</td><td>4</td><td>2</td><td>1</td><td>@(pt ? "Fascistas conhecem Hitler; Hitler não sabe quem são" : "Fascists know Hitler; Hitler doesn't know Fascists")</td></tr>
+                            <tr><td>8</td><td>5</td><td>2</td><td>1</td><td>@(pt ? "Fascistas conhecem Hitler; Hitler não sabe quem são" : "Fascists know Hitler; Hitler doesn't know Fascists")</td></tr>
+                            <tr><td>9</td><td>5</td><td>3</td><td>1</td><td>@(pt ? "Fascistas conhecem Hitler; Hitler não sabe quem são" : "Fascists know Hitler; Hitler doesn't know Fascists")</td></tr>
+                            <tr><td>10</td><td>6</td><td>3</td><td>1</td><td>@(pt ? "Fascistas conhecem Hitler; Hitler não sabe quem são" : "Fascists know Hitler; Hitler doesn't know Fascists")</td></tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <section>
+                    <h4>@(pt ? "3. Eleição (Formar Governo)" : "3. Election")</h4>
+                    <ul>
+                        <li><strong>@(pt ? "Rotação": "Pass Candidacy"):</strong> @(pt ? "A candidatura a Presidente avança no sentido horário em cada ronda." : "Presidential Candidacy passes clockwise each round.")</li>
+                        <li><strong>@(pt ? "Limites de Mandato" : "Term Limits"):</strong> @(pt ? "O último Chanceler eleito e o último Presidente eleito são inelegíveis para Chanceler. Se restarem apenas 5 jogadores vivos, apenas o último Chanceler fica inelegível." : "The last elected Chancellor and last elected President cannot be nominated as Chancellor. When 5 living players remain, only the last Chancellor is term-limited.")</li>
+                        <li><strong>@(pt ? "Votação" : "Vote"):</strong> @(pt ? "Todos os vivos votam simultaneamente (Ja! / Nein!). É necessária maioria estrita (>50% Ja!) — empates falham." : "All living players vote simultaneously (Ja! / Nein!). Strictly >50% Ja! is required — ties fail.")</li>
+                        <li><strong>@(pt ? "Contador & Caos" : "Election Tracker & Chaos"):</strong> @(pt ? "Cada eleição falhada avança o contador +1. Às 3 falhas seguidas, a carta do topo do baralho é promulgada automaticamente (sem poder executivo) e os limites de mandato são limpos." : "Each failed vote advances the tracker +1. At 3 consecutive failures, the top policy is enacted automatically (no Presidential Power) and all term limits reset.")</li>
+                        <li><strong>@(pt ? "3+ Leis Fascistas" : "3+ Fascist Policies"):</strong> @(pt ? "Se o Chanceler eleito for Hitler, os Fascistas vencem de imediato; caso contrário, o jogo continua e confirma-se que não é Hitler." : "If the elected Chancellor is Hitler, Fascists win immediately; otherwise the game continues and they are confirmed not to be Hitler.")</li>
+                    </ul>
+                </section>
+
+                <section>
+                    <h4>@(pt ? "4. Sessão Legislativa" : "4. Legislative Session")</h4>
+                    <ul>
+                        <li>@(pt ? "O Presidente compra 3 cartas, descarta 1 em segredo e passa 2 ao Chanceler." : "The President draws 3 tiles, discards 1 face-down, and passes 2 to the Chancellor.")</li>
+                        <li>@(pt ? "O Chanceler escolhe 1 para promulgar e descarta a outra em segredo. Presidente e Chanceler não devem comunicar durante a seleção (podem discutir e mentir após a lei entrar!)." : "The Chancellor enacts 1 tile and discards the other in secret. No communication during selection (players may discuss—and lie—afterwards!).")</li>
+                        <li>@(pt ? "Se restarem menos de 3 cartas no baralho, o descarte é baralhado com o baralho." : "Whenever fewer than 3 tiles remain in the deck, shuffle the discard pile into a new deck.")</li>
+                    </ul>
+                </section>
+
+                <section>
+                    <h4>@(pt ? "5. Poderes Executivos & Poder de Veto" : "5. Executive Powers & Veto Power")</h4>
+                    <ul>
+                        <li><strong>@(pt ? "Investigar Lealdade" : "Investigate Loyalty") (7–10 @(pt ? "jog." : "pl.")):</strong> @(pt ? "Vê a Filiação Partidária (Liberal ou Fascista — Hitler aparece como Fascista!). Cada jogador só pode ser investigado uma vez." : "Inspect a player's Party Membership (Liberal or Fascist — Hitler shows as Fascist!). Each player can only be investigated once.")</li>
+                        <li><strong>@(pt ? "Eleição Especial" : "Special Election") (7–10 @(pt ? "jog." : "pl.")):</strong> @(pt ? "Escolhe o próximo Candidato a Presidente; depois dessa ronda, a rotação retoma a partir de quem seguia ao Presidente que convocou." : "Pick the next Presidential Candidate; afterwards, normal rotation resumes from the player left of the caller.")</li>
+                        <li><strong>@(pt ? "Espreitar Baralho" : "Policy Peek") (5–6 @(pt ? "jog." : "pl.")):</strong> @(pt ? "Vê secretamente as 3 cartas do topo do baralho." : "Secretly view the top 3 policy tiles.")</li>
+                        <li><strong>@(pt ? "Execução" : "Execution") (@(pt ? "4.ª e 5.ª Lei Fascista" : "4th & 5th Fascist Policy")):</strong> @(pt ? "Elimina um jogador. Jogadores executados não falam nem votam e o seu papel não é revelado (exceto se for Hitler, dando vitória imediata aos Liberais!)." : "Eliminate a player. Executed players cannot speak or vote and their role stays hidden (unless they are Hitler, giving Liberals an instant win!).")</li>
+                        <li><strong>@(pt ? "Poder de Veto" : "Veto Power") (@(pt ? "desbloqueia na 5.ª Lei Fascista" : "unlocks after 5th Fascist Policy")):</strong> @(pt ? "O Chanceler pode propor Vetar ambas as cartas. Se o Presidente aceitar, ambas vão para o descarte e o Contador de Eleições sobe +1. Se rejeitar, o Chanceler é obrigado a promulgar uma." : "The Chancellor may propose to Veto both tiles. If the President agrees, both are discarded and the Election Tracker advances +1. If rejected, the Chancellor must enact one.")</li>
+                    </ul>
+                </section>
+
+                <section class="sh-credits-box">
+                    <h4>@(pt ? "Créditos & Licença Oficial" : "Credits & Official License")</h4>
+                    <p style="margin:0.25rem 0;">
+                        <strong>Secret Hitler</strong> @(pt ? "foi criado por" : "was created by")
+                        <strong>Mike Boxleiter, Tommy Maranges & Max Temkin</strong>,
+                        @(pt ? "com arte original de" : "with artwork by") <strong>Mackenzie Schubert</strong>,
+                        @(pt ? "e publicado por" : "published by") <strong>Goat, Wolf, & Cabbage</strong>.
+                    </p>
+                    <p style="margin:0.35rem 0 0; font-size:0.78rem; color:var(--muted);">
+                        @(pt ? "Regras oficiais completas:" : "Full official rules:")
+                        <a href="https://www.secrethitler.com/assets/Secret_Hitler_Rules.pdf" target="_blank" rel="noopener noreferrer" style="color:var(--gold-light);">
+                            Secret_Hitler_Rules.pdf
+                        </a>
+                        ·
+                        <a href="https://www.secrethitler.com" target="_blank" rel="noopener noreferrer" style="color:var(--gold-light);">
+                            secrethitler.com
+                        </a>
+                        · CC BY-NC-SA 4.0 (@(pt ? "Uso não comercial" : "Non-commercial"))
+                    </p>
+                </section>
+            </div>
+
+            <div class="sh-between" style="margin-top:1rem; padding-top:0.75rem; border-top:1px solid var(--border);">
+                <a href="https://www.secrethitler.com/assets/Secret_Hitler_Rules.pdf"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="sh-btn"
+                   style="text-decoration:none;">
+                    📄 @(pt ? "Abrir PDF Oficial" : "Open Official PDF")
+                </a>
+                <button type="button" class="sh-btn sh-btn-gold" @onclick="() => Vm.ShowRules = false">@Vm.T("close")</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public GameViewModel Vm { get; set; } = default!;
+}
