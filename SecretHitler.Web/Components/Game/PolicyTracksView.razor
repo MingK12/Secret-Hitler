@@ -1,0 +1,106 @@
+@using SecretHitler.Domain.Services
+
+@if (Vm.State is not null)
+{
+    var s = Vm.State;
+    <div class="sh-grid-2" style="margin-bottom: 1rem;">
+        <!-- Liberal Track -->
+        <div class="sh-track-lib">
+            <div class="sh-between">
+                <h3 class="font-display" style="margin:0; font-size:1.05rem; color:#7cc6f2; text-transform:uppercase;">
+                    @Vm.T("liberalTrack") (@s.LiberalPolicies/5)
+                </h3>
+                <div class="sh-row" style="font-size:0.75rem; color:#9ec4dc;">
+                    <span class="sh-badge sh-badge-lib">@Vm.T("drawPile"): @s.DrawPileCount</span>
+                    <span class="sh-badge sh-badge-lib">@Vm.T("discardPile"): @s.DiscardPileCount</span>
+                </div>
+            </div>
+
+            <div class="sh-slots-5">
+                @for (int slot = 1; slot <= 5; slot++)
+                {
+                    bool filled = slot <= s.LiberalPolicies;
+                    <div class="sh-slot @(filled ? "sh-slot-lib-filled" : "sh-slot-lib-empty")">
+                        @if (filled)
+                        {
+                            <span class="font-display" style="font-size:0.7rem; font-weight:800;">LIBERAL</span>
+                            <span style="font-size:0.65rem; opacity:0.8;">#@slot</span>
+                        }
+                        else
+                        {
+                            <span style="font-size:1.2rem; opacity:0.55;">@(slot == 5 ? "🕊️" : slot.ToString())</span>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="sh-between" style="margin-top:0.85rem; padding-top:0.65rem; border-top:1px solid rgba(43,130,184,0.25);">
+                <div>
+                    <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:#9ec4dc;">
+                        @Vm.T("electionTracker"): @s.ElectionTracker/3
+                    </div>
+                    <div style="font-size:0.68rem; color:#7ca5bf;">@Vm.T("chaosWarning")</div>
+                </div>
+                <div class="sh-row">
+                    @for (int step = 0; step <= 3; step++)
+                    {
+                        bool active = step == s.ElectionTracker;
+                        <span style="width:1.75rem; height:1.75rem; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; font-size:0.75rem; font-weight:800; border:1px solid @(active ? (step == 3 ? "#ff758f" : "#fce3a6") : "rgba(43,130,184,0.35)"); background:@(active ? (step == 3 ? "#c1121f" : "#d4a34b") : "#0b151e"); color:@(active && step < 3 ? "#1c1917" : "#f3ebd9");">
+                            @step
+                        </span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Fascist Track -->
+        <div class="sh-track-fas">
+            <div class="sh-between">
+                <h3 class="font-display" style="margin:0; font-size:1.05rem; color:#f28482; text-transform:uppercase;">
+                    @Vm.T("fascistTrack") (@s.FascistPolicies/6)
+                </h3>
+                @if (s.VetoUnlocked)
+                {
+                    <span class="sh-badge" style="background:rgba(155,34,38,0.55); border:1px solid rgba(242,132,130,0.5); color:#ffd6d6;">
+                        ⚠️ @Vm.T("vetoUnlocked")
+                    </span>
+                }
+            </div>
+
+            <div class="sh-slots-6">
+                @for (int slot = 1; slot <= 6; slot++)
+                {
+                    bool filled = slot <= s.FascistPolicies;
+                    var power = SecretHitlerEngine.GetPowerForFascistSlot(s.Players.Count, slot);
+                    <div class="sh-slot @(filled ? "sh-slot-fas-filled" : "sh-slot-fas-empty")">
+                        @if (filled)
+                        {
+                            <span class="font-display" style="font-size:0.65rem; font-weight:800;">FASCIST</span>
+                            <span style="font-size:0.62rem; opacity:0.8;">#@slot</span>
+                        }
+                        else if (slot == 6)
+                        {
+                            <span style="font-size:1.1rem;">☠️</span>
+                            <span style="font-size:0.6rem; font-weight:700;">WIN</span>
+                        }
+                        else
+                        {
+                            <span style="font-size:0.62rem; line-height:1.15; font-weight:600;">
+                                @(power != ExecutivePower.None ? GameLocalizer.PowerLabel(Vm.Lang, power) : $"#{slot}")
+                            </span>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="sh-between" style="margin-top:0.85rem; padding-top:0.65rem; border-top:1px solid rgba(193,18,31,0.25); font-size:0.7rem; color:#d49a9d;">
+                <span>@(Vm.Lang == "en" ? "3+ Fascist Policies: electing Hitler as Chancellor wins!" : "3+ Leis Fascistas: eleger Hitler Chanceler dá vitória!")</span>
+                <span>@s.Players.Count @(Vm.Lang == "en" ? "pl." : "jog.")</span>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public GameViewModel Vm { get; set; } = default!;
+}

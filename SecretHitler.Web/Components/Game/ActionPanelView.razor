@@ -1,0 +1,227 @@
+@if (Vm.State is not null)
+{
+    var s = Vm.State;
+    var me = Vm.Me;
+    var pres = s.Players.FirstOrDefault(p => p.Id == s.PresidentId);
+    var chan = s.Players.FirstOrDefault(p => p.Id == s.ChancellorId);
+    var nom = s.Players.FirstOrDefault(p => p.Id == s.NominatedChancellorId);
+
+    <div class="sh-card" style="margin-bottom: 1rem; text-align:center;">
+        <div style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:var(--gold); margin-bottom:0.65rem;">
+            @Vm.T("round") @s.Round — @GameLocalizer.PhaseLabel(Vm.Lang, s.Phase)
+        </div>
+
+        @if (s.Phase == GamePhase.Nomination)
+        {
+            <p style="margin:0.4rem 0;">
+                @(Vm.IsPresident
+                    ? Vm.T("nominatePrompt")
+                    : (Vm.Lang == "en" ? $"Waiting for {pres?.Name} to nominate a Chancellor..." : $"A aguardar que {pres?.Name} nomeie um Chanceler..."))
+            </p>
+        }
+        else if (s.Phase == GamePhase.Voting)
+        {
+            <p style="margin:0.4rem 0 1rem;">
+                @(Vm.Lang == "en"
+                    ? $"{pres?.Name} nominated {nom?.Name} for Chancellor. Do you approve this government?"
+                    : $"{pres?.Name} nomeou {nom?.Name} para Chanceler. Votas a favor deste governo?")
+            </p>
+            @if (me is not null && !me.Alive)
+            {
+                <p style="color:var(--muted); font-style:italic;">@Vm.T("deadSpectating")</p>
+            }
+            else if (me?.HasVoted == true)
+            {
+                <div class="sh-badge sh-badge-gold" style="padding:0.5rem 1rem; font-size:0.85rem;">✅ @Vm.T("votedWaiting")</div>
+            }
+            else
+            {
+                <div class="sh-row" style="justify-content:center; gap:1rem;">
+                    <button type="button" class="sh-btn sh-btn-ja" @onclick="() => Vm.VoteAsync(VoteChoice.Ja)">@Vm.T("voteJa")</button>
+                    <button type="button" class="sh-btn sh-btn-nein" @onclick="() => Vm.VoteAsync(VoteChoice.Nein)">@Vm.T("voteNein")</button>
+                </div>
+            }
+        }
+        else if (s.Phase == GamePhase.VoteResult && s.LastVoteSummary is not null)
+        {
+            var vs = s.LastVoteSummary;
+            <div class="sh-badge" style="padding:0.6rem 1.25rem; font-size:1.1rem; background:@(vs.Passed ? "#1a4d2e" : "#5c161b"); border:1px solid @(vs.Passed ? "#34d399" : "#f87171"); color:#fff;">
+                @(vs.Passed ? $"✅ {Vm.T("votePassedBanner")}" : $"❌ {Vm.T("voteFailedBanner")}") (@vs.JaCount JA / @vs.NeinCount NEIN)
+            </div>
+            <div style="font-size:0.78rem; color:var(--muted); margin-top:0.5rem;">@vs.PresidentName & @vs.ChancellorName</div>
+        }
+        else if (s.Phase == GamePhase.LegislativePresident)
+        {
+            @if (Vm.IsPresident && s.Self.PresidentCards is not null)
+            {
+                <p style="margin:0.25rem 0 1rem;">@Vm.T("presLegislativePrompt")</p>
+                <div class="sh-row" style="justify-content:center; gap:1rem;">
+                    @for (int i = 0; i < s.Self.PresidentCards.Count; i++)
+                    {
+                        int idx = i;
+                        var pol = s.Self.PresidentCards[i];
+                        bool isLib = pol == PolicyType.Liberal;
+                        <button type="button" class="sh-policy-tile @(isLib ? "sh-policy-lib" : "sh-policy-fas")" @onclick="() => Vm.PresidentDiscardAsync(idx)">
+                            <span style="font-size:0.65rem; letter-spacing:0.1em; opacity:0.8;">@(isLib ? "WEIMAR" : "REICH")</span>
+                            <span style="font-size:2rem;">@(isLib ? "🕊️" : "🦅")</span>
+                            <span class="font-display" style="font-size:0.85rem; font-weight:800; text-transform:uppercase;">
+                                @(isLib ? Vm.T("policy_liberal") : Vm.T("policy_fascist"))
+                            </span>
+                        </button>
+                    }
+                </div>
+            }
+            else
+            {
+                <p style="color:#d4c8b8;">
+                    @(Vm.Lang == "en" ? $"President {pres?.Name} is inspecting 3 policy tiles..." : $"O Presidente {pres?.Name} está a analisar 3 cartas...")
+                </p>
+            }
+        }
+        else if (s.Phase == GamePhase.LegislativeChancellor)
+        {
+            @if (Vm.IsChancellor && s.Self.ChancellorCards is not null)
+            {
+                <p style="margin:0.25rem 0 0.75rem;">@Vm.T("chanLegislativePrompt")</p>
+                @if (s.VetoRejectedThisTurn)
+                {
+                    <p style="color:#f28482; font-size:0.8rem; font-weight:700;">@Vm.T("vetoRejectedNote")</p>
+                }
+                <div class="sh-row" style="justify-content:center; gap:1rem;">
+                    @for (int i = 0; i < s.Self.ChancellorCards.Count; i++)
+                    {
+                        int idx = i;
+                        var pol = s.Self.ChancellorCards[i];
+                        bool isLib = pol == PolicyType.Liberal;
+                        <button type="button" class="sh-policy-tile @(isLib ? "sh-policy-lib" : "sh-policy-fas")" @onclick="() => Vm.ChancellorEnactAsync(idx)">
+                            <span style="font-size:0.65rem; letter-spacing:0.1em; opacity:0.8;">@(isLib ? "WEIMAR" : "REICH")</span>
+                            <span style="font-size:2rem;">@(isLib ? "🕊️" : "🦅")</span>
+                            <span class="font-display" style="font-size:0.85rem; font-weight:800; text-transform:uppercase;">
+                                @(isLib ? Vm.T("policy_liberal") : Vm.T("policy_fascist"))
+                            </span>
+                        </button>
+                    }
+                </div>
+                @if (s.VetoUnlocked && !s.VetoRejectedThisTurn)
+                {
+                    <div style="margin-top:1rem;">
+                        <button type="button" class="sh-btn sh-btn-danger" @onclick="Vm.ProposeVetoAsync">⚠️ @Vm.T("proposeVeto")</button>
+                    </div>
+                }
+            }
+            else
+            {
+                <p style="color:#d4c8b8;">
+                    @(Vm.Lang == "en" ? $"Chancellor {chan?.Name} is choosing a policy to enact..." : $"O Chanceler {chan?.Name} está a escolher uma lei...")
+                </p>
+            }
+        }
+        else if (s.Phase == GamePhase.LegislativeVeto)
+        {
+            @if (Vm.IsPresident)
+            {
+                <p style="margin-bottom:1rem;">
+                    @(Vm.Lang == "en" ? $"Chancellor {chan?.Name} proposed to VETO both policies. Accept?" : $"O Chanceler {chan?.Name} propôs VETAR ambas as cartas. Aceitas?")
+                </p>
+                <div class="sh-row" style="justify-content:center; gap:0.75rem;">
+                    <button type="button" class="sh-btn sh-btn-danger" @onclick="() => Vm.RespondVetoAsync(true)">@Vm.T("acceptVeto")</button>
+                    <button type="button" class="sh-btn" @onclick="() => Vm.RespondVetoAsync(false)">@Vm.T("rejectVeto")</button>
+                </div>
+            }
+            else
+            {
+                <p style="color:#d4c8b8;">
+                    @(Vm.Lang == "en" ? $"Waiting for President {pres?.Name} to respond to Veto..." : $"A aguardar que o Presidente {pres?.Name} responda ao pedido de Veto...")
+                </p>
+            }
+        }
+        else if (s.Phase == GamePhase.ExecutiveAction)
+        {
+            @if (Vm.IsPresident)
+            {
+                @if (s.ExecutiveStep == ExecutiveStep.Reveal && s.PendingPower == ExecutivePower.PolicyPeek && s.Self.PeekCards is not null)
+                {
+                    <h4 class="font-display" style="margin:0; color:var(--gold);">👁️ @Vm.T("peekTitle")</h4>
+                    <p style="font-size:0.78rem; color:var(--muted); margin:0.25rem 0 0.9rem;">@Vm.T("peekSubtitle")</p>
+                    <div class="sh-row" style="justify-content:center; gap:0.85rem; margin-bottom:1rem;">
+                        @foreach (var pol in s.Self.PeekCards)
+                        {
+                            bool isLib = pol == PolicyType.Liberal;
+                            <button type="button" disabled class="sh-policy-tile @(isLib ? "sh-policy-lib" : "sh-policy-fas")">
+                                <span style="font-size:0.65rem; opacity:0.8;">@(isLib ? "WEIMAR" : "REICH")</span>
+                                <span style="font-size:2rem;">@(isLib ? "🕊️" : "🦅")</span>
+                                <span class="font-display" style="font-size:0.85rem; font-weight:800;">@(isLib ? Vm.T("policy_liberal") : Vm.T("policy_fascist"))</span>
+                            </button>
+                        }
+                    </div>
+                    <button type="button" class="sh-btn sh-btn-gold" @onclick="() => Vm.ExecutePowerAsync()">@Vm.T("confirmContinue")</button>
+                }
+                else if (s.ExecutiveStep == ExecutiveStep.Reveal && s.PendingPower == ExecutivePower.Investigate && s.Self.InvestigateResult is not null)
+                {
+                    var ir = s.Self.InvestigateResult;
+                    <h4 class="font-display" style="margin:0 0 0.5rem; color:var(--gold);">🔍 @Vm.T("investigateTitle")</h4>
+                    <p style="margin:0 0 0.75rem;">@ir.TargetName:</p>
+                    <div style="margin-bottom:1rem;">
+                        <span class="sh-badge" style="padding:0.6rem 1.4rem; font-size:1.25rem; background:@(ir.Party == Party.Liberal ? "#102b3f" : "#361114"); border:2px solid @(ir.Party == Party.Liberal ? "#2b82b8" : "#c1121f"); color:#fff;">
+                            @GameLocalizer.PartyLabel(Vm.Lang, ir.Party)
+                        </span>
+                    </div>
+                    <button type="button" class="sh-btn sh-btn-gold" @onclick="() => Vm.ExecutePowerAsync()">@Vm.T("confirmContinue")</button>
+                }
+                else
+                {
+                    <div class="font-display" style="font-size:1.15rem; font-weight:800; color:var(--gold); margin-bottom:0.35rem;">
+                        ⚖️ @GameLocalizer.PowerLabel(Vm.Lang, s.PendingPower)
+                    </div>
+                    <p style="margin:0;">
+                        @(s.PendingPower switch
+                        {
+                            ExecutivePower.Investigate => Vm.T("execInvestigatePrompt"),
+                            ExecutivePower.SpecialElection => Vm.T("execSpecialPrompt"),
+                            _ => Vm.T("execExecutePrompt")
+                        })
+                    </p>
+                }
+            }
+            else
+            {
+                <p style="color:#d4c8b8;">
+                    @(Vm.Lang == "en"
+                        ? $"President {pres?.Name} is using Executive Power: {GameLocalizer.PowerLabel(Vm.Lang, s.PendingPower)}..."
+                        : $"O Presidente {pres?.Name} está a exercer o poder: {GameLocalizer.PowerLabel(Vm.Lang, s.PendingPower)}...")
+                </p>
+            }
+        }
+        else if (s.Phase == GamePhase.GameOver && s.Winner is not null)
+        {
+            <div class="sh-badge" style="padding:0.75rem 1.5rem; font-size:1.4rem; font-family:'Playfair Display', serif; background:@(s.Winner == Party.Liberal ? "#102b3f" : "#3b0d11"); border:2px solid @(s.Winner == Party.Liberal ? "#7cc6f2" : "#ff4d5a"); color:#fff;">
+                🏆 @(s.Winner == Party.Liberal ? Vm.T("winnerLiberal") : Vm.T("winnerFascist"))
+            </div>
+            <p style="margin:0.75rem 0;">@GameLocalizer.WinReasonLabel(Vm.Lang, s.WinReason)</p>
+
+            @if (s.RevealedRoles is not null)
+            {
+                <div class="sh-row" style="justify-content:center; margin-bottom:1rem;">
+                    @foreach (var p in s.Players)
+                    {
+                        if (s.RevealedRoles.TryGetValue(p.Id, out var r))
+                        {
+                            <span class="sh-badge" style="background:@(r.Role == Role.Hitler ? "#4d0c12" : r.Party == Party.Fascist ? "#331013" : "#102b3f"); border:1px solid @(r.Role == Role.Hitler ? "#ff4d5a" : r.Party == Party.Fascist ? "#c1121f" : "#2b82b8"); color:#fff;">
+                                @p.Name: @GameLocalizer.RoleLabel(Vm.Lang, r.Role)
+                            </span>
+                        }
+                    }
+                </div>
+            }
+
+            @if (Vm.IsHost)
+            {
+                <button type="button" class="sh-btn sh-btn-gold" @onclick="Vm.ResetToLobbyAsync">@Vm.T("playAgain")</button>
+            }
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public GameViewModel Vm { get; set; } = default!;
+}

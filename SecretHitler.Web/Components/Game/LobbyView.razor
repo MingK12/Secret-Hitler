@@ -1,0 +1,95 @@
+@if (Vm.State is not null)
+{
+    var s = Vm.State;
+    <div class="sh-lobby-grid">
+        <div class="sh-card" style="display:flex; flex-direction:column; gap:1.25rem;">
+            <div class="sh-between">
+                <div>
+                    <h2 style="margin:0; font-size:1.55rem;">@Vm.T("lobbyTitle")</h2>
+                    <div style="font-size:0.78rem; color:var(--muted); margin-top:0.2rem;">@Vm.T("needPlayers")</div>
+                </div>
+                <span class="sh-badge sh-badge-gold" style="font-size:0.85rem; padding:0.4rem 0.75rem;">
+                    👥 @Vm.T("playersCount"): @s.Players.Count/10
+                </span>
+            </div>
+
+            <div class="sh-grid-2">
+                @foreach (var p in s.Players)
+                {
+                    <div class="sh-between" style="padding:0.7rem 0.9rem; border-radius:0.7rem; background:#141210; border:1px solid #2f2923;">
+                        <div class="sh-row">
+                            @if (p.IsHost)
+                            {
+                                <span title="Host">👑</span>
+                            }
+                            @if (p.IsBot)
+                            {
+                                <span title="Bot">🤖</span>
+                            }
+                            <span style="font-weight:700; font-size:0.9rem;">@p.Name</span>
+                            @if (!p.Connected && !p.IsBot)
+                            {
+                                <span title="@Vm.T("offline")">📡</span>
+                            }
+                        </div>
+
+                        @if (Vm.IsHost && p.Id != Vm.Me?.Id)
+                        {
+                            <button type="button" class="sh-btn" style="padding:0.25rem 0.55rem; font-size:0.75rem;" @onclick="() => Vm.RemovePlayerAsync(p.Id)" title="@Vm.T("kick")">
+                                🗑️
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+
+            @if (Vm.IsHost)
+            {
+                <div class="sh-between" style="padding-top:1rem; border-top:1px solid #2f2923;">
+                    <div class="sh-row" style="gap:0.75rem;">
+                        <label class="sh-row" style="font-size:0.78rem; color:var(--muted);">
+                            ⏱️ @Vm.T("turnTimer"):
+                            <select class="sh-select" style="width:auto; padding:0.4rem 0.65rem; font-size:0.8rem;"
+                                    value="@s.TurnDurationSeconds"
+                                    @onchange="OnTimerChanged">
+                                <option value="0">@Vm.T("timerOff")</option>
+                                <option value="45">45 @Vm.T("seconds")</option>
+                                <option value="60">60 @Vm.T("seconds")</option>
+                                <option value="90">90 @Vm.T("seconds")</option>
+                                <option value="120">120 @Vm.T("seconds")</option>
+                            </select>
+                        </label>
+
+                        <button type="button" class="sh-btn" disabled="@(s.Players.Count >= 10)" @onclick="Vm.AddBotAsync">
+                            🤖 @Vm.T("addBot")
+                        </button>
+                    </div>
+
+                    <button type="button"
+                            class="sh-btn sh-btn-gold"
+                            style="padding:0.75rem 1.4rem; font-size:0.95rem;"
+                            disabled="@(s.Players.Count < 5 || s.Players.Count > 10)"
+                            @onclick="Vm.StartGameAsync">
+                        ▶ @Vm.T("startGame")
+                    </button>
+                </div>
+            }
+            else
+            {
+                <div style="color:var(--muted); font-style:italic; font-size:0.88rem;">@Vm.T("waitingHost")</div>
+            }
+        </div>
+
+        <SidebarLogChatView Vm="Vm" />
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public GameViewModel Vm { get; set; } = default!;
+
+    private Task OnTimerChanged(ChangeEventArgs e)
+    {
+        int seconds = int.TryParse(e.Value?.ToString(), out var parsed) ? parsed : 0;
+        return Vm.SetTurnDurationAsync(seconds);
+    }
+}

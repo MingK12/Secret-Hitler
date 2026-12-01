@@ -1,0 +1,203 @@
+﻿@page "/"
+@rendermode InteractiveServer
+@inject GameViewModel Vm
+@inject NavigationManager Nav
+@implements IAsyncDisposable
+
+<div class="sh-shell">
+    <!-- Top Header -->
+    <header class="sh-header">
+        <div class="sh-header-inner">
+            <div class="sh-row">
+                <span style="font-size:1.5rem;">🦅</span>
+                <h1 class="font-display" style="margin:0; font-size:1.25rem; letter-spacing:0.06em;">@Vm.T("appTitle")</h1>
+
+                @if (Vm.State is not null)
+                {
+                    <span class="sh-badge sh-badge-gold" style="font-family:monospace; font-size:0.8rem; margin-left:0.5rem;">
+                        #@Vm.State.RoomCode
+                    </span>
+                    <button type="button" class="sh-btn" style="padding:0.35rem 0.7rem; font-size:0.75rem;" @onclick="() => Vm.CopyInviteLinkAsync(Nav.BaseUri)">
+                        @(Vm.CopiedInvite ? $"✅ {Vm.T("copied")}" : $"🔗 {Vm.T("copyLink")}")
+                    </button>
+                }
+            </div>
+
+            <div class="sh-row">
+                @if (Vm.RemainingSeconds is not null)
+                {
+                    <span class="sh-badge" style="font-family:monospace; font-size:0.82rem; background:@(Vm.RemainingSeconds <= 10 ? "#5c161b" : "#2a241e"); border:1px solid @(Vm.RemainingSeconds <= 10 ? "#ff4d5a" : "rgba(212,163,75,0.5)"); color:#fff;">
+                        ⏱️ @(Vm.RemainingSeconds)s
+                    </span>
+                }
+
+                <button type="button" class="sh-btn" style="padding:0.4rem 0.7rem; font-size:0.78rem;" @onclick="() => Vm.ShowRules = true">
+                    📖 @Vm.T("rulesBtn")
+                </button>
+
+                <button type="button" class="sh-btn" style="padding:0.4rem 0.7rem; font-size:0.78rem;" @onclick="Vm.ToggleMuteAsync">
+                    @(Vm.IsMuted ? "🔇" : "🔊")
+                </button>
+
+                <button type="button" class="sh-btn" style="padding:0.4rem 0.7rem; font-size:0.78rem;" @onclick="Vm.ToggleLanguageAsync">
+                    🌐 @Vm.Lang.ToUpperInvariant()
+                </button>
+
+                @if (Vm.IsInRoom)
+                {
+                    <button type="button" class="sh-btn sh-btn-danger" style="padding:0.4rem 0.75rem; font-size:0.78rem;" @onclick="Vm.LeaveRoomAsync">
+                        🚪 @Vm.T("leaveRoom")
+                    </button>
+                }
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Body -->
+    <main class="sh-main">
+        @if (!string.IsNullOrEmpty(Vm.ErrorMessage))
+        {
+            <div class="sh-error">
+                <span>@Vm.ErrorMessage</span>
+                <button type="button" style="background:none; border:none; color:#fff; cursor:pointer; font-weight:bold;" @onclick="() => Vm.ErrorMessage = null">✕</button>
+            </div>
+        }
+
+        @if (Vm.IsReconnecting)
+        {
+            <div class="font-display" style="text-align:center; padding:4rem 1rem; font-size:1.3rem; color:var(--gold);">
+                @Vm.T("reconnecting")
+            </div>
+        }
+        else if (!Vm.IsInRoom)
+        {
+            <div style="max-width:740px; margin:1.5rem auto;">
+                <div style="text-align:center; margin-bottom:2rem;">
+                    <h2 class="font-display" style="font-size:2.75rem; margin:0;">@Vm.T("appTitle")</h2>
+                    <p style="color:var(--muted); margin-top:0.4rem;">@Vm.T("subtitle")</p>
+                </div>
+
+                <div class="sh-card" style="display:flex; flex-direction:column; gap:1.5rem;">
+                    <div>
+                        <label style="display:block; font-size:0.72rem; font-weight:800; text-transform:uppercase; color:var(--gold); margin-bottom:0.45rem;">
+                            @Vm.T("yourName")
+                        </label>
+                        <input type="text"
+                               class="sh-input"
+                               maxlength="20"
+                               placeholder="@Vm.T("namePlaceholder")"
+                               @bind="Vm.NameInput"
+                               @bind:event="oninput" />
+                    </div>
+
+                    <div class="sh-grid-2" style="padding-top:1rem; border-top:1px solid #2f2923;">
+                        <form @onsubmit="Vm.CreateRoomAsync" @onsubmit:preventDefault style="display:flex; flex-direction:column; justify-content:space-between; gap:0.85rem;">
+                            <div>
+                                <h3 style="margin:0; font-size:1.15rem;">@Vm.T("createRoom")</h3>
+                                <p style="font-size:0.8rem; color:var(--muted); margin:0.35rem 0 0;">
+                                    @(Vm.Lang == "en"
+                                        ? "Create a private room and share the invite link with your friends."
+                                        : "Cria uma sala privada e envia o link de convite aos teus amigos.")
+                                </p>
+                            </div>
+                            <button type="submit"
+                                    class="sh-btn sh-btn-gold"
+                                    style="width:100%; padding:0.8rem;"
+                                    disabled="@(Vm.IsBusy || string.IsNullOrWhiteSpace(Vm.NameInput))">
+                                @Vm.T("createBtn")
+                            </button>
+                        </form>
+
+                        <form @onsubmit="Vm.JoinRoomAsync" @onsubmit:preventDefault style="display:flex; flex-direction:column; gap:0.75rem;">
+                            <h3 style="margin:0; font-size:1.15rem;">@Vm.T("joinRoom")</h3>
+                            <input type="text"
+                                   class="sh-input"
+                                   style="font-family:monospace; text-transform:uppercase; letter-spacing:0.15em;"
+                                   maxlength="6"
+                                   placeholder="@Vm.T("roomCodePlaceholder")"
+                                   @bind="Vm.RoomInput"
+                                   @bind:event="oninput" />
+                            <button type="submit"
+                                    class="sh-btn"
+                                    style="width:100%; padding:0.8rem;"
+                                    disabled="@(Vm.IsBusy || string.IsNullOrWhiteSpace(Vm.NameInput) || string.IsNullOrWhiteSpace(Vm.RoomInput))">
+                                @Vm.T("joinBtn")
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+        else if (Vm.IsLobby)
+        {
+            <LobbyView Vm="Vm" />
+        }
+        else
+        {
+            <div class="sh-game-grid">
+                <div>
+                    <SecretRoleCardView Vm="Vm" />
+                    <PolicyTracksView Vm="Vm" />
+                    <ActionPanelView Vm="Vm" />
+                    <PlayerTableView Vm="Vm" />
+                </div>
+                <div>
+                    <SidebarLogChatView Vm="Vm" />
+                </div>
+            </div>
+        }
+    </main>
+
+    @if (Vm.ShowRules)
+    {
+        <div class="sh-modal-backdrop" @onclick="() => Vm.ShowRules = false">
+            <div class="sh-card" style="max-width:540px; width:100%;" @onclick:stopPropagation="true">
+                <div class="sh-between" style="margin-bottom:0.85rem;">
+                    <h3 style="margin:0; color:var(--gold);">@Vm.T("rulesTitle")</h3>
+                    <button type="button" style="background:none; border:none; color:var(--muted); cursor:pointer; font-size:1.1rem;" @onclick="() => Vm.ShowRules = false">✕</button>
+                </div>
+                <ul style="padding-left:1.2rem; display:flex; flex-direction:column; gap:0.6rem; font-size:0.88rem; color:#e7dcc6; margin:0 0 1.2rem;">
+                    @foreach (var item in GameLocalizer.RulesItems(Vm.Lang))
+                    {
+                        <li>@item</li>
+                    }
+                </ul>
+                <div style="text-align:right;">
+                    <button type="button" class="sh-btn sh-btn-gold" @onclick="() => Vm.ShowRules = false">@Vm.T("close")</button>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "room")]
+    public string? QueryRoom { get; set; }
+
+    private bool _initialized;
+
+    protected override void OnInitialized()
+    {
+        Vm.StateChanged += HandleVmChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !_initialized)
+        {
+            _initialized = true;
+            await Vm.InitializeAsync(QueryRoom);
+        }
+    }
+
+    private void HandleVmChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Vm.StateChanged -= HandleVmChanged;
+        await Vm.DisposeAsync();
+    }
+}

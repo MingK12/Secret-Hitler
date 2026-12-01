@@ -1,0 +1,89 @@
+@inject IJSRuntime JS
+
+@if (Vm.State is not null)
+{
+    var s = Vm.State;
+    <div class="sh-sidebar">
+        <div class="sh-sidebar-tabs">
+            <button type="button"
+                    class="sh-sidebar-tab @(Vm.ActiveSidebarTab == "history" ? "active" : "")"
+                    @onclick='() => Vm.SetSidebarTab("history")'>
+                📜 @Vm.T("historyTab") (@s.Logs.Count)
+            </button>
+            <button type="button"
+                    class="sh-sidebar-tab @(Vm.ActiveSidebarTab == "chat" ? "active" : "")"
+                    @onclick='() => Vm.SetSidebarTab("chat")'>
+                💬 @Vm.T("chatTab")
+                @if (Vm.UnreadChatCount > 0)
+                {
+                    <span class="sh-badge" style="background:#c1121f; color:#fff; margin-left:0.25rem;">@Vm.UnreadChatCount</span>
+                }
+            </button>
+        </div>
+
+        <div class="sh-sidebar-body" @ref="_scrollContainer">
+            @if (Vm.ActiveSidebarTab == "history")
+            {
+                @foreach (var entry in s.Logs)
+                {
+                    var cls = entry.Type switch
+                    {
+                        LogType.Policy => "sh-log-item sh-log-policy",
+                        LogType.Chaos => "sh-log-item sh-log-chaos",
+                        LogType.Veto => "sh-log-item sh-log-veto",
+                        LogType.Power => "sh-log-item sh-log-power",
+                        LogType.GameOver => "sh-log-item sh-log-gameover",
+                        _ => "sh-log-item"
+                    };
+                    <div class="@cls">@GameLocalizer.FormatLog(Vm.Lang, entry)</div>
+                }
+            }
+            else if (s.Chat.Count == 0)
+            {
+                <div style="text-align:center; color:#787065; margin-top:2rem;">
+                    @(Vm.Lang == "en" ? "No messages yet." : "Ainda sem mensagens.")
+                </div>
+            }
+            else
+            {
+                @foreach (var msg in s.Chat)
+                {
+                    <div style="padding:0.45rem 0.6rem; border-radius:0.45rem; background:#201c18; border:1px solid #2f2923;">
+                        <strong style="color:var(--gold);">@msg.SenderName:</strong>
+                        <span style="word-break:break-word;"> @msg.Text</span>
+                    </div>
+                }
+            }
+        </div>
+
+        @if (Vm.ActiveSidebarTab == "chat")
+        {
+            <form @onsubmit="HandleSendAsync" @onsubmit:preventDefault style="padding:0.6rem; border-top:1px solid var(--border); background:#14110f; display:flex; gap:0.45rem;">
+                <input type="text"
+                       class="sh-input"
+                       style="padding:0.45rem 0.65rem; font-size:0.8rem;"
+                       maxlength="300"
+                       placeholder="@Vm.T("chatPlaceholder")"
+                       @bind="Vm.ChatDraft"
+                       @bind:event="oninput" />
+                <button type="submit" class="sh-btn sh-btn-gold" style="padding:0.45rem 0.85rem;">➤</button>
+            </form>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public GameViewModel Vm { get; set; } = default!;
+    private ElementReference _scrollContainer;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("shInterop.scrollToBottom", _scrollContainer);
+        }
+        catch { }
+    }
+
+    private Task HandleSendAsync() => Vm.SendChatAsync();
+}
